@@ -1,4 +1,7 @@
 import sys
+import re
+import html
+from urllib.parse import urlparse
 from email.utils import parseaddr
 from email import policy
 from email.parser import BytesParser
@@ -42,6 +45,29 @@ print("Return-Path:", msg["Return-Path"])
 print("From-Name:", from_name)
 print("From domain:", from_domain) 
 
+body = msg.get_body(preferencelist=("html", "plain"))
+body_text = ""
+if body:
+	body_text = body.get_content()
+
+urls = re.findall(r'https?://[^\s<>"]+', body_text)
+clean_urls = [] 
+for u in urls:
+	u = html.unescape(u).rstrip("'.,;)")
+	if u not in clean_urls:
+		clean_urls.append(u)
+urls = clean_urls
+
+link_domains = []
+for u in urls: 
+	host = urlparse(u).hostname
+	if host and base_domain(host) not in link_domains:
+		link_domains.append(base_domain(host))
+
+print("URLs found:", len(urls))
+for u in urls[:10]:
+	print(" -", u)
+
 findings = []
 
 if reply_domain and not same_org(reply_domain, from_domain):
@@ -56,6 +82,15 @@ if has_non_ascii:
 for label, domain in [("From", from_domain), ("Reply-To", reply_domain), ("Return-Path", return_domain)]:
 	if domain and "." not in domain:
 		findings.append(label + " domain has no top-level domain: " + domain)
+
+common_domains = ["instagram.com", "facebook.com", "twitter.com", "x.com", "linkedin.com", "youtube.com"]
+
+foreign = []
+for d in link_domains:
+	if d != base_domain(from_domain) and d not in common_domains:
+		foreign.append(d)
+if foreign:
+	findings.append("Links point to other domains than sender: " + ", ".join(foreign))
 
 lookalikes = {
 	 "\u0430": "a",

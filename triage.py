@@ -22,8 +22,12 @@ def get_return_domain(value):
 		return None
 	return text.rsplit("@", 1)[-1].lower()
 
+def base_domain(domain):
+	parts = domain.split(".")
+	return ".".join(parts[-2:])
+
 def same_org(domain, base):
-	return domain == base or domain.endswith("." + base) 
+	return base_domain(domain) == base_domain(base) 
 
 from_name, from_addr = parseaddr(str(msg["From"]))
 from_domain = from_addr.split("@")[-1].lower()

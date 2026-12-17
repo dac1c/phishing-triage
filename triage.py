@@ -49,6 +49,10 @@ has_non_ascii = any(ord(ch) > 127 for ch in from_name)
 if has_non_ascii:
 	findings.append("Display name contains non-ASCII characters (possible homoglyph)")
 
+for label, domain in [("From", from_domain), ("Reply-To", reply_domain), ("Return-Path", return_domain)]:
+	if domain and "." not in domain:
+		findings.append(label + " domain has no top-level domain: " + domain)
+
 lookalikes = {
 	 "\u0430": "a",
 	 "\u0435": "e",

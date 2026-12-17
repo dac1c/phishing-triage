@@ -30,14 +30,16 @@ print("Return-Path:", msg["Return-Path"])
 print("From-Name:", from_name)
 print("From domain:", from_domain) 
 
+findings = []
+
 if reply_domain and not same_org(reply_domain, from_domain):
-	print("[!] Reply-To domain differs from From domain")
+	findings.append("Reply-To domain differs from From domain")
 if return_domain and not same_org(return_domain, from_domain):
-	print("[!] Return-Path domain differs from From domain")
+	findings.append("Return-Path domain differs from From domain")
 
 has_non_ascii = any(ord(ch) > 127 for ch in from_name)
 if has_non_ascii:
-	print("[!] Display name contains non-ASCII characters (possible homoglyph)")
+	findings.append("Display name contains non-ASCII characters (possible homoglyph)")
 
 lookalikes = {
 	 "\u0430": "a",
@@ -57,4 +59,9 @@ for ch in from_name.lower():
 brands = ["metamask", "paypal", "microsoft", "amazon", "apple"]
 for brand in brands:
 	if brand in clean_name and brand not in from_domain:
-		print("[!] Display name mentions", brand, "but domain is", from_domain)	
+		findings.append("Display name mentions " + brand +  " but domain is " + from_domain)	
+
+print()
+print("Findings:", len(findings))
+for item in findings:
+	print(" -", item)

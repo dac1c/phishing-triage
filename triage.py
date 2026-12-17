@@ -14,13 +14,21 @@ def get_domain(value):
 	name, addr = parseaddr(str(value))
 	return addr.split("@")[-1].lower()
 
+def get_return_domain(value):
+	if not value:
+		return None
+	text = str(value).strip().strip("<>")
+	if "@" not in text:
+		return None
+	return text.rsplit("@", 1)[-1].lower()
+
 def same_org(domain, base):
 	return domain == base or domain.endswith("." + base) 
 
 from_name, from_addr = parseaddr(str(msg["From"]))
 from_domain = from_addr.split("@")[-1].lower()
 reply_domain = get_domain(msg["Reply-To"])
-return_domain = get_domain(msg["Return-Path"])
+return_domain = get_return_domain(msg["Return-Path"])
 
 print("From:", msg["From"])
 print("To:", msg["To"])

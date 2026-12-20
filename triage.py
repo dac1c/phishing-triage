@@ -77,6 +77,18 @@ if reply_domain and not same_org(reply_domain, from_domain):
 if return_domain and not same_org(return_domain, from_domain):
 	findings.append((1, "Return-Path domain differs from From domain"))
 
+auth_text = ""
+for header in msg.get_all("Authentication-Results", []): 
+	auth_text = auth_text + " " + str(header).lower()
+
+for check in ["spf=fail", "spf=softfail", "dkim=fail", "dmarc=fail"]:
+	if check in auth_text:
+		findings.append((2, "Authentication failed: " + check))
+
+free_mail = ["gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "mailinator.com", "proton.me", "protonmail.com"]
+if reply_domain in free_mail and from_domain not in free_mail:
+	findings.append((3, "Reply-To uses a free mail service: " + reply_domain))
+
 has_non_ascii = any(ord(ch) > 127 for ch in from_name)
 if has_non_ascii:
 	findings.append((3, "Display name contains non-ASCII characters (possible homoglyph)"))

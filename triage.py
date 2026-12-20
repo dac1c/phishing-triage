@@ -50,7 +50,9 @@ body_text = ""
 if body:
 	body_text = body.get_content()
 
-urls = re.findall(r'https?://[^\s<>"]+', body_text)
+urls = re.findall(r"""<a\s[^>]*href=["'](https?://[^"']+)""", body_text, flags=re.IGNORECASE)
+if not urls:
+	urls = re.findall(r'https?://[^\s<>"]+', body_text)
 clean_urls = [] 
 for u in urls:
 	u = html.unescape(u).rstrip("'.,;)")
@@ -71,17 +73,17 @@ for u in urls[:10]:
 findings = []
 
 if reply_domain and not same_org(reply_domain, from_domain):
-	findings.append("Reply-To domain differs from From domain")
+	findings.append((1, "Reply-To domain differs from From domain"))
 if return_domain and not same_org(return_domain, from_domain):
-	findings.append("Return-Path domain differs from From domain")
+	findings.append((1, "Return-Path domain differs from From domain"))
 
 has_non_ascii = any(ord(ch) > 127 for ch in from_name)
 if has_non_ascii:
-	findings.append("Display name contains non-ASCII characters (possible homoglyph)")
+	findings.append((3, "Display name contains non-ASCII characters (possible homoglyph)"))
 
 for label, domain in [("From", from_domain), ("Reply-To", reply_domain), ("Return-Path", return_domain)]:
 	if domain and "." not in domain:
-		findings.append(label + " domain has no top-level domain: " + domain)
+		findings.append((3, label + " domain has no top-level domain: " + domain))
 
 common_domains = ["instagram.com", "facebook.com", "twitter.com", "x.com", "linkedin.com", "youtube.com"]
 
@@ -90,7 +92,7 @@ for d in link_domains:
 	if d != base_domain(from_domain) and d not in common_domains:
 		foreign.append(d)
 if foreign:
-	findings.append("Links point to other domains than sender: " + ", ".join(foreign))
+	findings.append((1, "Links point to other domains than sender: " + ", ".join(foreign)))
 
 lookalikes = {
 	 "\u0430": "a",
@@ -110,9 +112,20 @@ for ch in from_name.lower():
 brands = ["metamask", "paypal", "microsoft", "amazon", "apple"]
 for brand in brands:
 	if brand in clean_name and brand not in from_domain:
-		findings.append("Display name mentions " + brand +  " but domain is " + from_domain)	
+		findings.append((3, "Display name mentions " + brand +  " but domain is " + from_domain))	
 
-print()
-print("Findings:", len(findings))
-for item in findings:
-	print(" -", item)
+score = 0
+for points, text in findings:
+	score = score + points
+
+if score >= 3: 
+	verdict = "HIGH RISK"
+elif score >= 1:
+	verdict = "LOW RISK / REVIEW"
+else:
+	verdict = "NO INDICATORS"
+
+print ()
+print("Score:", score, "->", verdict)
+for points, text in findings:
+	print(" -", points, "pts:", text)
